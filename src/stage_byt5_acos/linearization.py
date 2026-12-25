@@ -8,9 +8,11 @@ Special Tokens:
   - Implicit aspect or opinion is represented as "NULL".
   - Empty target (no quads in sentence) is represented as "None".
 """
+import json
+import os
 import re
 
-CATEGORIES = {
+DEFAULT_CATEGORIES = {
     "ECONOMY#COMMUNITY_SUPPORT",
     "ECONOMY#EMPLOYMENT",
     "ECONOMY#TAXATION",
@@ -34,8 +36,33 @@ CATEGORIES = {
     "SOCIAL#EDUCATION",
     "SOCIAL#EQUALITY_JUSTICE",
 }
+CATEGORIES = DEFAULT_CATEGORIES
 
 SENTIMENTS = {"POSITIVE", "NEGATIVE", "NEUTRAL"}
+
+
+def load_categories_from_label_space(
+    label_space_path: str | None = None,
+    data_path: str | None = None,
+) -> set[str]:
+    """
+    Loads category taxonomy dynamically from label_space.json.
+    Falls back to sibling label_space.json beside data_path, then DEFAULT_CATEGORIES.
+    """
+    candidates = []
+    if label_space_path:
+        candidates.append(label_space_path)
+    if data_path:
+        candidates.append(os.path.join(os.path.dirname(data_path), "label_space.json"))
+
+    for path in candidates:
+        if path and os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            cats = data.get("categories")
+            if cats:
+                return set(cats)
+    return set(DEFAULT_CATEGORIES)
 
 
 def canonical_sort_quads(quads: list[dict]) -> list[dict]:
@@ -268,13 +295,48 @@ ORDER7_TO_ORDER6 = {
 }
 
 
-def normalize_amharic_clitics(text: str) -> str:
+def _build_ethiopic_homophone_table() -> dict[int, str]:
+    """Maps Ethiopic homophone families (ሐ/ኀ->ሀ, ሠ->ሰ, ዐ->አ, ፀ->ጸ) across all 7 orders."""
+    table: dict[int, str] = {}
+    family_pairs = [
+        (0x1210, 0x1200),  # ሐ-series -> ሀ-series
+        (0x1280, 0x1200),  # ኀ-series -> ሀ-series
+        (0x1220, 0x1230),  # ሠ-series -> ሰ-series
+        (0x12D0, 0x12A0),  # ዐ-series -> አ-series
+        (0x1340, 0x1338),  # ፀ-series -> ጸ-series
+    ]
+    for src_base, dst_base in family_pairs:
+        for order in range(7):
+            table[src_base + order] = chr(dst_base + order)
+    # In Amharic, 1st- and 4th-order guttural glyphs share the same /a/ vowel (ሀ/ሃ, አ/ኣ)
+    for code in (0x1203, 0x1213, 0x1283):
+        table[code] = chr(0x1200)  # ሃ, ሓ, ኃ -> ሀ
+    for code in (0x12A3, 0x12D3):
+        table[code] = chr(0x12A0)  # ኣ, ዓ -> አ
+    return table
+
+
+ETHIOPIC_HOMOPHONE_TABLE = _build_ethiopic_homophone_table()
+
+
+def normalize_ethiopic_homophones(text: str) -> str:
+    """Normalizes Ethiopic homophone characters without modifying raw training inputs."""
+    if not text or text in ("NULL", "None"):
+        return text
+    return text.translate(ETHIOPIC_HOMOPHONE_TABLE)
+
+
+def normalize_amharic_clitics(text: str, normalize_homophones: bool = False) -> str:
     """
     Normalizes common Amharic clitics (prepositional prefixes, conjunctions,
     and definite article 7th-order consonant-vowel mergers) for clitic-invariant span matching.
+    Optionally also folds Ethiopic homophones when normalize_homophones=True.
     """
     if not text or text == "NULL" or text == "None":
         return text
+
+    if normalize_homophones:
+        text = normalize_ethiopic_homophones(text)
 
     words = text.split()
     normalized_words = []
@@ -306,21 +368,54 @@ def normalize_amharic_clitics(text: str) -> str:
     return " ".join(normalized_words)
 
 
-def compute_clitic_normalized_set_prf(pred_set: list[tuple], gold_set: list[tuple]) -> tuple[int, int, int]:
+def extract_unique_spans_from_quads(
+    quads: list[tuple[str, str, str, str]],
+    normalize_fn=None,
+) -> tuple[list[str], list[str]]:
+    """Extracts deduplicated explicit aspect and opinion surface spans for ATE/OTE evaluation."""
+    aspects = []
+    opinions = []
+    seen_a = set()
+    seen_o = set()
+    for a, _, _, o in quads:
+        if a and a != "NULL":
+            val_a = normalize_fn(a) if normalize_fn else a
+            if val_a not in seen_a:
+                seen_a.add(val_a)
+                aspects.append(val_a)
+        if o and o != "NULL":
+            val_o = normalize_fn(o) if normalize_fn else o
+            if val_o not in seen_o:
+                seen_o.add(val_o)
+                opinions.append(val_o)
+    return aspects, opinions
+
+
+def compute_clitic_normalized_set_prf(
+    pred_set: list[tuple],
+    gold_set: list[tuple],
+    normalize_homophones: bool = False,
+) -> tuple[int, int, int]:
     """
-    Computes TP, FP, FN with Amharic clitic normalization applied to aspect and opinion spans.
-    Tuples can be 4-tuple (a, c, s, o) or 2-tuple (a, o) or 3-tuple (a, s, o).
+    Computes TP, FP, FN with Amharic clitic (and optional homophone) normalization
+    applied to aspect and opinion spans.
+    Tuples can be 4-tuple (a, c, s, o), 3-tuple (a, s, o), 2-tuple (a, o), or 1-tuple/str.
     """
-    def norm_tuple(t: tuple) -> tuple:
+    def norm_str(val: str) -> str:
+        return normalize_amharic_clitics(val, normalize_homophones=normalize_homophones)
+
+    def norm_item(t):
+        if isinstance(t, str):
+            return norm_str(t)
         if len(t) == 4:
-            return (normalize_amharic_clitics(t[0]), t[1], t[2], normalize_amharic_clitics(t[3]))
+            return (norm_str(t[0]), t[1], t[2], norm_str(t[3]))
         elif len(t) == 2:
-            return (normalize_amharic_clitics(t[0]), normalize_amharic_clitics(t[1]))
+            return (norm_str(t[0]), norm_str(t[1]))
         elif len(t) == 3:
-            return (normalize_amharic_clitics(t[0]), t[1], normalize_amharic_clitics(t[2]))
+            return (norm_str(t[0]), t[1], norm_str(t[2]))
         return t
 
-    norm_preds = [norm_tuple(p) for p in pred_set]
-    norm_golds = [norm_tuple(g) for g in gold_set]
+    norm_preds = [norm_item(p) for p in pred_set]
+    norm_golds = [norm_item(g) for g in gold_set]
     return compute_set_prf(norm_preds, norm_golds)
 

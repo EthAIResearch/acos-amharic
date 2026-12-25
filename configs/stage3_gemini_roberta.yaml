@@ -6,6 +6,7 @@ model_name: rasyosef/roberta-base-amharic
 
 data:
   train: data/prepared_gemini/train.jsonl
+  dev: data/prepared_gemini/dev.jsonl
   test: data/prepared_gemini/test.jsonl
   label_space: data/prepared_gemini/label_space.json
   max_length: 256

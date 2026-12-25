@@ -120,6 +120,88 @@ def test_fsm_quad_end_and_continuation():
     assert semi_id in allowed
 
 
+def test_fsm_34_category_with_spaces():
+    tok = MockByT5Tokenizer()
+    cats_34 = {
+        "Local Relations(Border & Territorial Dispute)",
+        "Local Relations(Conflict)",
+        "Other",
+    }
+    fsm = ACOSByteFSM(tok, categories=cats_34, constrain_spans=False)
+
+    # Space inside a category name is permitted when continuing the category
+    prefix_mid = tok.encode("[ መሬት | Local")
+    allowed_mid = fsm._get_allowed_tokens_for_sequence(prefix_mid)
+    assert tok.encode(" ")[0] in allowed_mid
+
+    # After a complete category name + space, '|' MUST be forced (no space loop)
+    prefix_done = tok.encode("[ መሬት | Other ")
+    allowed_done = fsm._get_allowed_tokens_for_sequence(prefix_done)
+    assert allowed_done == {tok.encode("|")[0]}
+
+    # After ' |', space MUST follow to complete ' | '
+    prefix_pipe = tok.encode("[ መሬት | Other |")
+    allowed_pipe = fsm._get_allowed_tokens_for_sequence(prefix_pipe)
+    assert allowed_pipe == {tok.encode(" ")[0]}
+
+
+def test_fsm_source_grounded_span_constraints():
+    tok = MockByT5Tokenizer()
+    fsm = ACOSByteFSM(tok, constrain_spans=True)
+    src = "መንገዱ በጣም ጥሩ ነው"
+    src_bytes = src.encode("utf-8")
+
+    # At start of Aspect slot: out-of-sentence 'Z' is forbidden; 'መ' lead byte and 'N' (for NULL) allowed
+    prefix_start = tok.encode("[ ")
+    allowed_start = fsm._get_allowed_tokens_for_sequence(prefix_start, src_bytes=src_bytes)
+    assert tok.encode("Z")[0] not in allowed_start
+    assert tok.encode("N")[0] in allowed_start
+    me_bytes = "መ".encode()
+    assert (me_bytes[0] + 3) in allowed_start
+
+    # Mid-UTF-8 character (first byte 0xE1 of 3-byte Ge'ez char 'መ'):
+    # CANNOT close with space; only valid UTF-8 continuation bytes in source are allowed
+    prefix_partial_utf8 = prefix_start + [me_bytes[0] + 3]
+    allowed_mid_utf8 = fsm._get_allowed_tokens_for_sequence(prefix_partial_utf8, src_bytes=src_bytes)
+    assert (me_bytes[1] + 3) in allowed_mid_utf8
+    assert all(0x80 <= (tid - 3) <= 0xBF for tid in allowed_mid_utf8)
+    assert tok.encode(" ")[0] not in allowed_mid_utf8
+
+    # Structural delimiter '|' is forbidden inside span slots even before complete span
+    prefix_valid_span = tok.encode("[ መንገዱ")
+    allowed_after_word = fsm._get_allowed_tokens_for_sequence(prefix_valid_span, src_bytes=src_bytes)
+    assert tok.encode("|")[0] not in allowed_after_word
+    assert tok.encode(" ")[0] in allowed_after_word
+
+
+def test_fsm_beam_batch_mapping():
+    try:
+        import torch
+    except ImportError:
+        return
+
+    tok = MockByT5Tokenizer()
+    fsm = ACOSByteFSM(tok, constrain_spans=True)
+    # 2 source sentences, beam_size = 2 -> batch_size = 4
+    fsm.set_batch_sources(["መንገዱ ጥሩ ነው", "ውሃው ደካማ ነው"])
+
+    p0 = [0] + tok.encode("[ ")
+    p1 = [0] + tok.encode("[ ")
+    input_ids = torch.tensor([p0, p0, p1, p1], dtype=torch.long)
+    scores = torch.zeros((4, 300), dtype=torch.float32)
+
+    out_scores = fsm(input_ids, scores)
+    me_lead = "መ".encode()[0] + 3
+    wu_lead = "ው".encode()[0] + 3
+
+    # Beams 0,1 belong to sentence 0 ("መንገዱ..."): 'መ' allowed, 'ው' masked
+    assert out_scores[0, me_lead].item() == 0.0
+    assert out_scores[1, wu_lead].item() == float("-inf")
+    # Beams 2,3 belong to sentence 1 ("ውሃው..."): 'ው' allowed, 'መ' masked
+    assert out_scores[2, wu_lead].item() == 0.0
+    assert out_scores[3, me_lead].item() == float("-inf")
+
+
 if __name__ == "__main__":
     current_module = sys.modules[__name__]
     test_funcs = [

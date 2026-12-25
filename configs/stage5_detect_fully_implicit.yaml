@@ -8,6 +8,7 @@ anchor: none
 
 data:
   train: data/prepared/train.jsonl
+  dev: data/prepared/dev.jsonl
   test: data/prepared/test.jsonl
   max_length: 256
 

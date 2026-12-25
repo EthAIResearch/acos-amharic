@@ -17,6 +17,7 @@ anchor: opinion
 
 data:
   train: data/prepared/train.jsonl
+  dev: data/prepared/dev.jsonl
   test: data/prepared/test.jsonl
   label_space: data/prepared/label_space.json
   max_length: 256

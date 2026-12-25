@@ -6,6 +6,7 @@ model_name: xlm-roberta-base
 
 data:
   train: data/prepared_gemini/train.jsonl
+  dev: data/prepared_gemini/dev.jsonl
   test: data/prepared_gemini/test.jsonl
   max_length: 256
 
@@ -26,3 +27,4 @@ logit_adjustment_tau: 1.0
 
 notes: >
   Multilingual XLM-RoBERTa-base (xlm-roberta-base) for Stage 4 sentiment classification on Gemini-prepared data.
+

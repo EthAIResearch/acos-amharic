@@ -6,6 +6,7 @@ model_name: xlm-roberta-base
 
 data:
   train: data/prepared_gemini/train.jsonl
+  dev: data/prepared_gemini/dev.jsonl
   test: data/prepared_gemini/test.jsonl
   max_length: 256
 
@@ -21,3 +22,4 @@ output_dir: results/stage1/xlm_roberta_gemini_run1
 notes: >
   Multilingual XLM-RoBERTa-base baseline for Stage 1 joint Aspect Term Extraction
   (ATE) and Opinion Term Extraction (OTE) on Gemini-prepared data.
+

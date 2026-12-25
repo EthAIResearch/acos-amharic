@@ -29,10 +29,9 @@ def decode_bio_spans(tags: list[str]) -> list[tuple[int, int]]:
             if start is not None:
                 spans.append((start, i))
             start = i
-        elif tag == "O":
-            if start is not None:
-                spans.append((start, i))
-                start = None
+        elif tag == "O" and start is not None:
+            spans.append((start, i))
+            start = None
         # tag == "I": continue current span (if start is None, treat as noise -> ignore)
     return spans
 

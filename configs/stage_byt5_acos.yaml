@@ -4,12 +4,13 @@ model_name: google/byt5-base
 output_dir: results/stage_byt5_acos/byt5_base_run1
 
 data:
-  train: data/prepared/train.jsonl
-  dev: data/prepared/dev.jsonl
-  test: data/prepared/test.jsonl
+  train: data/prepared_clean/train.jsonl
+  dev: data/prepared_clean/dev.jsonl
+  test: data/prepared_clean/test.jsonl
+  label_space: data/prepared_clean/label_space.json
 
 model:
-  max_source_length: 768    # Raw UTF-8 bytes for Amharic input sentences (~200-250 characters)
+  max_source_length: 1536   # Raw UTF-8 bytes (~512 Ethiopic characters; avoids truncating 3-byte Ge'ez text)
   max_target_length: 256    # Raw UTF-8 bytes for linearized quadruple targets (>99.8% of targets are <200 bytes)
 
 training:
