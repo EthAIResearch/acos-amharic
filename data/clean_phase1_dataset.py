@@ -270,8 +270,11 @@ def find_token_span(tokens: list[str], phrase: str, sentence_text: str) -> tuple
     return -1, -1
 
 
-def trim_opinion_span(a_s: int, a_e: int, o_s: int, o_e: int, tokens: list[str]) -> tuple[int, int]:
-    """Trims overlapping opinion span to ensure strictly disjoint token spans for SDRN."""
+def trim_opinion_span(a_s: int, a_e: int, o_s: int, o_e: int) -> tuple[int, int]:
+    """Trims overlapping opinion span to ensure strictly disjoint token spans for SDRN.
+    When aspect and opinion cover the exact same tokens (left_len == 0 and right_len == 0),
+    returns (-1, -1) instead of fabricating an arbitrary context window.
+    """
     if a_s == -1 or a_e == -1 or o_s == -1 or o_e == -1:
         return o_s, o_e
     if a_e <= o_s or o_e <= a_s:
@@ -288,14 +291,7 @@ def trim_opinion_span(a_s: int, a_e: int, o_s: int, o_e: int, tokens: list[str])
         return a_e, o_e
     elif left_len >= 1:
         return o_s, a_s
-    else:
-        ctx_r = min(len(tokens), a_e + 3)
-        if ctx_r > a_e:
-            return a_e, ctx_r
-        ctx_l = max(0, a_s - 3)
-        if ctx_l < a_s:
-            return ctx_l, a_s
-        return -1, -1
+    return -1, -1
 
 
 def quad_key(q: dict) -> tuple:
@@ -308,6 +304,8 @@ def clean_and_process_dataset(
     output_dir: Path,
     also_update_new_category: bool = False,
     random_seed: int = 42,
+    keep_implicit: bool = False,
+    trim_overlap: bool = True,
 ):
     print("=" * 70)
     print("PHASE 1: DETERMINISTIC DATASET NOISE REMOVAL & RE-ANNOTATION")
@@ -382,32 +380,40 @@ def clean_and_process_dataset(
                 continue
 
             # 2. Aspect validations
-            if not aspect or aspect in ("NULL", "-1", "none", "None"):
-                dropped_aspect_null += 1
-                continue
-            if aspect not in text:
-                dropped_aspect_not_in_text += 1
-                continue
-            if PUNCT_ONLY_PATTERN.match(aspect):
-                dropped_punct_aspect += 1
-                continue
-            if len(aspect.split()) > 15:
-                dropped_long_aspect += 1
-                continue
+            is_aspect_null = not aspect or aspect in ("NULL", "-1", "none", "None")
+            if is_aspect_null:
+                if not keep_implicit:
+                    dropped_aspect_null += 1
+                    continue
+                aspect = "NULL"
+            else:
+                if aspect not in text:
+                    dropped_aspect_not_in_text += 1
+                    continue
+                if PUNCT_ONLY_PATTERN.match(aspect):
+                    dropped_punct_aspect += 1
+                    continue
+                if len(aspect.split()) > 15:
+                    dropped_long_aspect += 1
+                    continue
 
             # 3. Opinion validations
-            if not opinion or opinion in ("NULL", "-1", "none", "None"):
-                dropped_opinion_null += 1
-                continue
-            if opinion not in text:
-                dropped_opinion_not_in_text += 1
-                continue
-            if PUNCT_ONLY_PATTERN.match(opinion):
-                dropped_punct_opinion += 1
-                continue
+            is_opinion_null = not opinion or opinion in ("NULL", "-1", "none", "None")
+            if is_opinion_null:
+                if not keep_implicit:
+                    dropped_opinion_null += 1
+                    continue
+                opinion = "NULL"
+            else:
+                if opinion not in text:
+                    dropped_opinion_not_in_text += 1
+                    continue
+                if PUNCT_ONLY_PATTERN.match(opinion):
+                    dropped_punct_opinion += 1
+                    continue
 
-            # 4. Strict Guideline Check: Aspect MUST appear in full inside Opinion Term
-            if aspect not in opinion:
+            # 4. Strict Guideline Check: when both explicit, Aspect MUST appear in full inside Opinion Term
+            if not is_aspect_null and not is_opinion_null and aspect not in opinion:
                 dropped_aspect_not_in_opinion += 1
                 continue
 
@@ -444,13 +450,13 @@ def clean_and_process_dataset(
             rec = by_text[text]
             tokens = rec["tokens"]
 
-            a_s, a_e = find_token_span(tokens, aspect, text)
-            o_s, o_e = find_token_span(tokens, opinion, text)
+            a_s, a_e = (-1, -1) if is_aspect_null else find_token_span(tokens, aspect, text)
+            o_s, o_e = (-1, -1) if is_opinion_null else find_token_span(tokens, opinion, text)
             sentiment_label = SENTIMENT_MAP.get(sent, "NEUTRAL")
 
-            # SDRN disjoint spans guarantee: trim opinion if overlapping
-            if a_s != -1 and o_s != -1 and not (a_e <= o_s or o_e <= a_s):
-                o_s, o_e = trim_opinion_span(a_s, a_e, o_s, o_e, tokens)
+            # Optional SDRN disjoint spans guarantee: trim opinion if overlapping
+            if trim_overlap and a_s != -1 and o_s != -1 and not (a_e <= o_s or o_e <= a_s):
+                o_s, o_e = trim_opinion_span(a_s, a_e, o_s, o_e)
 
             if a_s != -1 and (a_s >= a_e or a_s < 0):
                 a_s, a_e = -1, -1
@@ -720,6 +726,10 @@ def main():
     parser.add_argument("--output-csv", type=Path, default=Path("data/Gemini_Labeled_ACOS_Data_reannotated.csv"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/prepared_gemini_reannotated"))
     parser.add_argument("--also-update-new-category", action="store_true")
+    parser.add_argument("--keep-implicit", action="store_true",
+                        help="Preserve NULL aspect/opinion implicit quadruples instead of dropping them.")
+    parser.add_argument("--no-trim-overlap", action="store_true",
+                        help="Preserve overlapping aspect/opinion spans (recommended for ByT5/Span-ASTE).")
     parser.add_argument("--seed", type=int, default=42)
 
     args = parser.parse_args()
@@ -729,6 +739,8 @@ def main():
         output_dir=args.output_dir,
         also_update_new_category=args.also_update_new_category,
         random_seed=args.seed,
+        keep_implicit=args.keep_implicit,
+        trim_overlap=not args.no_trim_overlap,
     )
 
 

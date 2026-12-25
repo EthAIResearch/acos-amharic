@@ -6,6 +6,7 @@ model_name: xlm-roberta-base
 
 data:
   train: data/prepared_gemini/train.jsonl
+  dev: data/prepared_gemini/dev.jsonl
   test: data/prepared_gemini/test.jsonl
   label_space: data/prepared_gemini/label_space.json
   max_length: 256
@@ -25,3 +26,4 @@ notes: >
 
 loss_type: logit_adjustment
 logit_adjustment_tau: 1.0
+

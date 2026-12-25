@@ -109,6 +109,7 @@ def load_config_defaults(config_path):
     flat["output_dir"] = cfg.get("output_dir")
     data = cfg.get("data", {})
     flat["train"] = data.get("train")
+    flat["dev"] = data.get("dev")
     flat["test"] = data.get("test")
     flat["max_length"] = data.get("max_length")
     training = cfg.get("training", {})
@@ -138,6 +139,8 @@ def main():
 
     ap = argparse.ArgumentParser(parents=[pre])
     ap.add_argument("--train", required="train" not in config_defaults)
+    ap.add_argument("--dev", default=None,
+                    help="Path to dev dataset for checkpoint selection (avoids test-set leakage).")
     ap.add_argument("--test", required="test" not in config_defaults)
     ap.add_argument("--model_name", default="Davlan/afro-xlmr-base")
     ap.add_argument("--output_dir", default="./stage1_tagging_ckpt")
@@ -159,7 +162,10 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
     train_ds = TaggingDataset(args.train, tokenizer, max_length=args.max_length)
+    dev_ds = TaggingDataset(args.dev, tokenizer, max_length=args.max_length) if args.dev else None
     test_ds = TaggingDataset(args.test, tokenizer, max_length=args.max_length)
+    if dev_ds is None:
+        print("[WARNING] No --dev split provided; selecting best checkpoint on --test (risk of test-set leakage).")
 
     model = JointTaggingModel(args.model_name).to(device)
 
@@ -170,6 +176,9 @@ def main():
         optimizer, num_warmup_steps=int(total_steps * args.warmup_ratio), num_training_steps=total_steps
     )
 
+    eval_ds = dev_ds if dev_ds is not None else test_ds
+    eval_split = "dev" if dev_ds is not None else "test"
+    best_ckpt_path = os.path.join(args.output_dir, "best_model.pt")
     best_f1 = -1.0
     for epoch in range(args.epochs):
         model.train()
@@ -185,8 +194,8 @@ def main():
             optimizer.zero_grad()
             pbar.set_postfix(loss=loss.item())
 
-        metrics = evaluate(model, test_ds, tokenizer, device)
-        print(f"\n[epoch {epoch+1}] aspect F1={metrics['aspect']['f1']:.4f} "
+        metrics = evaluate(model, eval_ds, tokenizer, device)
+        print(f"\n[epoch {epoch+1} | {eval_split}] aspect F1={metrics['aspect']['f1']:.4f} "
               f"(P={metrics['aspect']['precision']:.4f} R={metrics['aspect']['recall']:.4f})  "
               f"opinion F1={metrics['opinion']['f1']:.4f} "
               f"(P={metrics['opinion']['precision']:.4f} R={metrics['opinion']['recall']:.4f})")
@@ -194,13 +203,25 @@ def main():
         avg_f1 = (metrics["aspect"]["f1"] + metrics["opinion"]["f1"]) / 2
         if avg_f1 > best_f1:
             best_f1 = avg_f1
-            torch.save(model.state_dict(), os.path.join(args.output_dir, "best_model.pt"))
+            torch.save(model.state_dict(), best_ckpt_path)
             tokenizer.save_pretrained(args.output_dir)
-            with open(os.path.join(args.output_dir, "best_metrics.json"), "w") as f:
+            metrics_filename = "best_dev_metrics.json" if dev_ds is not None else "best_metrics.json"
+            with open(os.path.join(args.output_dir, metrics_filename), "w") as f:
                 json.dump(metrics, f, indent=2)
-            print(f"  -> new best (avg F1={avg_f1:.4f}), checkpoint saved")
+            print(f"  -> new best ({eval_split} avg F1={avg_f1:.4f}), checkpoint saved")
 
-    print(f"\nDone. Best avg span F1 = {best_f1:.4f}. Checkpoint: {args.output_dir}/best_model.pt")
+    if dev_ds is not None:
+        model.load_state_dict(torch.load(best_ckpt_path, map_location=device))
+        test_metrics = evaluate(model, test_ds, tokenizer, device)
+        print(f"\n[FINAL TEST] aspect F1={test_metrics['aspect']['f1']:.4f} "
+              f"(P={test_metrics['aspect']['precision']:.4f} R={test_metrics['aspect']['recall']:.4f})  "
+              f"opinion F1={test_metrics['opinion']['f1']:.4f} "
+              f"(P={test_metrics['opinion']['precision']:.4f} R={test_metrics['opinion']['recall']:.4f})")
+        for fname in ("best_metrics.json", "test_metrics.json"):
+            with open(os.path.join(args.output_dir, fname), "w") as f:
+                json.dump(test_metrics, f, indent=2)
+
+    print(f"\nDone. Best {eval_split} avg span F1 = {best_f1:.4f}. Checkpoint: {best_ckpt_path}")
 
 
 if __name__ == "__main__":

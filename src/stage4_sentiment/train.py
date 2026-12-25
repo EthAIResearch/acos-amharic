@@ -44,7 +44,7 @@ def load_config_defaults(config_path):
         cfg = yaml.safe_load(f)
     flat = {"model_name": cfg.get("model_name"), "output_dir": cfg.get("output_dir")}
     data = cfg.get("data", {})
-    flat.update({"train": data.get("train"), "test": data.get("test"), "max_length": data.get("max_length")})
+    flat.update({"train": data.get("train"), "dev": data.get("dev"), "test": data.get("test"), "max_length": data.get("max_length")})
     training = cfg.get("training", {})
     flat.update({"epochs": training.get("epochs"), "batch_size": training.get("batch_size"),
                  "lr": training.get("lr"), "warmup_ratio": training.get("warmup_ratio"),
@@ -123,6 +123,8 @@ def main():
 
     ap = argparse.ArgumentParser(parents=[pre])
     ap.add_argument("--train", required="train" not in config_defaults)
+    ap.add_argument("--dev", default=None,
+                    help="Path to dev dataset for checkpoint selection (avoids test-set leakage).")
     ap.add_argument("--test", required="test" not in config_defaults)
     ap.add_argument("--model_name", default="Davlan/afro-xlmr-base")
     ap.add_argument("--output_dir", default="./stage4_sentiment_ckpt")
@@ -150,8 +152,13 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
     train_ds = SentimentPairDataset(args.train, tokenizer, max_length=args.max_length)
+    dev_ds = SentimentPairDataset(args.dev, tokenizer, max_length=args.max_length) if args.dev else None
     test_ds = SentimentPairDataset(args.test, tokenizer, max_length=args.max_length)
+    if dev_ds is None:
+        print("[WARNING] No --dev split provided; selecting best checkpoint on --test (risk of test-set leakage).")
     print(f"Train examples: {len(train_ds)} (skipped {train_ds.skipped_truncated} truncated-span)")
+    if dev_ds is not None:
+        print(f"Dev examples: {len(dev_ds)} (skipped {dev_ds.skipped_truncated} truncated-span)")
     print(f"Test examples: {len(test_ds)} (skipped {test_ds.skipped_truncated} truncated-span)")
 
     train_label_counts = Counter(lbl for _, _, _, lbl in train_ds.examples)
@@ -184,6 +191,9 @@ def main():
     if args.fp16 and not use_amp:
         print("--fp16 requested but no CUDA device available -- running in full precision on CPU.")
 
+    eval_ds = dev_ds if dev_ds is not None else test_ds
+    eval_split = "dev" if dev_ds is not None else "test"
+    best_ckpt_path = os.path.join(args.output_dir, "best_model.pt")
     best_macro_f1 = -1.0
     for epoch in range(args.epochs):
         model.train()
@@ -202,21 +212,33 @@ def main():
             scheduler.step()
             pbar.set_postfix(loss=loss.item())
 
-        metrics = evaluate(model, test_ds, device, ID2LABEL)
+        metrics = evaluate(model, eval_ds, device, ID2LABEL)
         neutral_f1 = metrics["per_sentiment"].get("NEUTRAL", {}).get("f1", 0.0)
-        print(f"\n[epoch {epoch+1}] accuracy={metrics['accuracy']:.4f} "
+        print(f"\n[epoch {epoch+1} | {eval_split}] accuracy={metrics['accuracy']:.4f} "
               f"macro_f1={metrics['macro_f1_present_categories']:.4f} "
               f"NEUTRAL_f1={neutral_f1:.4f}  <- watch this one specifically")
 
         if metrics["macro_f1_present_categories"] > best_macro_f1:
             best_macro_f1 = metrics["macro_f1_present_categories"]
-            torch.save(model.state_dict(), os.path.join(args.output_dir, "best_model.pt"))
+            torch.save(model.state_dict(), best_ckpt_path)
             tokenizer.save_pretrained(args.output_dir)
-            with open(os.path.join(args.output_dir, "best_metrics.json"), "w") as f:
+            metrics_filename = "best_dev_metrics.json" if dev_ds is not None else "best_metrics.json"
+            with open(os.path.join(args.output_dir, metrics_filename), "w") as f:
                 json.dump(metrics, f, indent=2)
-            print(f"  -> new best (macro F1={best_macro_f1:.4f}), checkpoint saved")
+            print(f"  -> new best ({eval_split} macro F1={best_macro_f1:.4f}), checkpoint saved")
 
-    print(f"\nDone. Best macro F1 = {best_macro_f1:.4f}. Checkpoint: {args.output_dir}/best_model.pt")
+    if dev_ds is not None:
+        model.load_state_dict(torch.load(best_ckpt_path, map_location=device))
+        test_metrics = evaluate(model, test_ds, device, ID2LABEL)
+        test_neutral_f1 = test_metrics["per_sentiment"].get("NEUTRAL", {}).get("f1", 0.0)
+        print(f"\n[FINAL TEST] accuracy={test_metrics['accuracy']:.4f} "
+              f"macro_f1={test_metrics['macro_f1_present_categories']:.4f} "
+              f"NEUTRAL_f1={test_neutral_f1:.4f}")
+        for fname in ("best_metrics.json", "test_metrics.json"):
+            with open(os.path.join(args.output_dir, fname), "w") as f:
+                json.dump(test_metrics, f, indent=2)
+
+    print(f"\nDone. Best {eval_split} macro F1 = {best_macro_f1:.4f}. Checkpoint: {best_ckpt_path}")
 
 
 if __name__ == "__main__":

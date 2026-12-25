@@ -298,6 +298,81 @@ def test_label_smoothed_cross_entropy():
     assert loss_fallback.item() == 1.0
 
 
+def test_load_categories_from_label_space():
+    import json
+    import tempfile
+
+    from linearization import load_categories_from_label_space
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        ls_path = os.path.join(tmpdir, "label_space.json")
+        fake_train = os.path.join(tmpdir, "train.jsonl")
+        with open(ls_path, "w", encoding="utf-8") as f:
+            json.dump({"categories": ["Local Relations(Conflict)", "Other"]}, f)
+        with open(fake_train, "w", encoding="utf-8") as f:
+            f.write("{}\n")
+
+        cats_direct = load_categories_from_label_space(label_space_path=ls_path)
+        assert cats_direct == {"Local Relations(Conflict)", "Other"}
+
+        cats_sibling = load_categories_from_label_space(data_path=fake_train)
+        assert cats_sibling == {"Local Relations(Conflict)", "Other"}
+
+        # Verify parsing uses custom 34-category taxonomy
+        parsed = parse_target_to_quads(
+            "[ አገር | Local Relations(Conflict) | NEGATIVE | ግጭት ]",
+            valid_categories=cats_direct,
+        )
+        assert parsed == [("አገር", "Local Relations(Conflict)", "NEGATIVE", "ግጭት")]
+
+
+def test_normalize_ethiopic_homophones_and_clitics():
+    from linearization import (
+        compute_clitic_normalized_set_prf,
+        normalize_amharic_clitics,
+        normalize_ethiopic_homophones,
+    )
+
+    assert normalize_ethiopic_homophones("ንፁሃን") == "ንጹሀን"
+    assert normalize_ethiopic_homophones("ንጹሓን") == "ንጹሀን"
+    assert normalize_ethiopic_homophones("ኃይል") == "ሀይል"
+    assert normalize_ethiopic_homophones("ሥራ") == "ስራ"
+    assert normalize_ethiopic_homophones("ዓመት") == "አመት"
+    assert normalize_amharic_clitics("በሥራው", normalize_homophones=True) == "ስራ"
+
+    gold = [("ንጹሓን", "PUBLIC_SAFETY#CRIME", "NEGATIVE", "ኃይል")]
+    pred = [("ንፁሃን", "PUBLIC_SAFETY#CRIME", "NEGATIVE", "ሃይል")]
+    tp_strict, _, _ = compute_clitic_normalized_set_prf(pred, gold, normalize_homophones=False)
+    tp_homo, fp_homo, fn_homo = compute_clitic_normalized_set_prf(pred, gold, normalize_homophones=True)
+    assert tp_strict == 0
+    assert tp_homo == 1 and fp_homo == 0 and fn_homo == 0
+
+
+def test_extract_unique_spans_from_quads():
+    from linearization import extract_unique_spans_from_quads
+
+    quads = [
+        ("መንገድ", "INFRASTRUCTURE#TRANSPORTATION", "POSITIVE", "ጥሩ"),
+        ("መንገድ", "INFRASTRUCTURE#UTILITIES", "POSITIVE", "ጥሩ"),
+        ("NULL", "GOVERNANCE#TRANSPARENCY", "NEGATIVE", "መጥፎ"),
+        ("ትምህርት", "PUBLIC_SERVICES#EDUCATION", "NEUTRAL", "NULL"),
+    ]
+    aspects, opinions = extract_unique_spans_from_quads(quads)
+    assert aspects == ["መንገድ", "ትምህርት"]
+    assert opinions == ["ጥሩ", "መጥፎ"]
+
+
+def test_trim_opinion_span_no_synthetic_window():
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    sys.path.insert(0, os.path.join(repo_root, "data"))
+    from clean_phase1_dataset import trim_opinion_span
+
+    # Identical aspect and opinion span -> implicit opinion (-1, -1), never synthetic 3-word window
+    assert trim_opinion_span(1, 3, 1, 3) == (-1, -1)
+    # Aspect inside opinion -> trims to longer/right side cleanly
+    assert trim_opinion_span(1, 2, 0, 4) == (2, 4)
+
+
 if __name__ == "__main__":
     current_module = sys.modules[__name__]
     test_funcs = [

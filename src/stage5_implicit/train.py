@@ -58,7 +58,7 @@ def load_config_defaults(config_path):
     flat = {"model_name": cfg.get("model_name"), "output_dir": cfg.get("output_dir"),
             "subtask": cfg.get("subtask"), "anchor": cfg.get("anchor")}
     data = cfg.get("data", {})
-    flat.update({"train": data.get("train"), "test": data.get("test"),
+    flat.update({"train": data.get("train"), "dev": data.get("dev"), "test": data.get("test"),
                  "label_space": data.get("label_space"), "max_length": data.get("max_length")})
     training = cfg.get("training", {})
     flat.update({"epochs": training.get("epochs"), "batch_size": training.get("batch_size"),
@@ -100,23 +100,26 @@ def per_class_prf(y_true, y_pred, id2label):
 
 
 def build_datasets(args, tokenizer, label2id=None):
-    """Returns (train_ds, test_ds, id2label) for the requested subtask."""
+    """Returns (train_ds, dev_ds, test_ds, id2label) for the requested subtask."""
     if args.subtask == "detect_implicit_aspect":
         anchor = "opinion"
         train_ds = AnchoredDetectionDataset(args.train, tokenizer, anchor, args.max_length)
+        dev_ds = AnchoredDetectionDataset(args.dev, tokenizer, anchor, args.max_length) if args.dev else None
         test_ds = AnchoredDetectionDataset(args.test, tokenizer, anchor, args.max_length)
-        return train_ds, test_ds, BINARY_LABELS
+        return train_ds, dev_ds, test_ds, BINARY_LABELS
 
     if args.subtask == "detect_implicit_opinion":
         anchor = "aspect"
         train_ds = AnchoredDetectionDataset(args.train, tokenizer, anchor, args.max_length)
+        dev_ds = AnchoredDetectionDataset(args.dev, tokenizer, anchor, args.max_length) if args.dev else None
         test_ds = AnchoredDetectionDataset(args.test, tokenizer, anchor, args.max_length)
-        return train_ds, test_ds, BINARY_LABELS
+        return train_ds, dev_ds, test_ds, BINARY_LABELS
 
     if args.subtask == "detect_fully_implicit":
         train_ds = FullyImplicitDetectionDataset(args.train, tokenizer, args.max_length)
+        dev_ds = FullyImplicitDetectionDataset(args.dev, tokenizer, args.max_length) if args.dev else None
         test_ds = FullyImplicitDetectionDataset(args.test, tokenizer, args.max_length)
-        return train_ds, test_ds, BINARY_LABELS
+        return train_ds, dev_ds, test_ds, BINARY_LABELS
 
     if args.subtask in ("category", "sentiment"):
         if args.subtask == "sentiment":
@@ -128,11 +131,13 @@ def build_datasets(args, tokenizer, label2id=None):
 
         if args.anchor == "none":
             train_ds = FullyImplicitCategorySentimentDataset(args.train, tokenizer, args.subtask, label2id_local, args.max_length)
+            dev_ds = FullyImplicitCategorySentimentDataset(args.dev, tokenizer, args.subtask, label2id_local, args.max_length) if args.dev else None
             test_ds = FullyImplicitCategorySentimentDataset(args.test, tokenizer, args.subtask, label2id_local, args.max_length)
         else:
             train_ds = AnchoredCategorySentimentDataset(args.train, tokenizer, args.anchor, args.subtask, label2id_local, args.max_length)
+            dev_ds = AnchoredCategorySentimentDataset(args.dev, tokenizer, args.anchor, args.subtask, label2id_local, args.max_length) if args.dev else None
             test_ds = AnchoredCategorySentimentDataset(args.test, tokenizer, args.anchor, args.subtask, label2id_local, args.max_length)
-        return train_ds, test_ds, id2label
+        return train_ds, dev_ds, test_ds, id2label
 
     raise ValueError(f"Unknown subtask: {args.subtask}")
 
@@ -171,6 +176,8 @@ def main():
     ap.add_argument("--anchor", choices=["aspect", "opinion", "none"], default="none",
                      help="Only used when --subtask is category/sentiment.")
     ap.add_argument("--train", required="train" not in config_defaults)
+    ap.add_argument("--dev", default=None,
+                    help="Path to dev dataset for checkpoint selection (avoids test-set leakage).")
     ap.add_argument("--test", required="test" not in config_defaults)
     ap.add_argument("--label_space", default=None,
                      help="Required when --subtask category (defines the 22-category label space).")
@@ -206,11 +213,14 @@ def main():
             label2id = {c: i for i, c in enumerate(json.load(f)["categories"])}
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
-    train_ds, test_ds, id2label = build_datasets(args, tokenizer, label2id)
+    train_ds, dev_ds, test_ds, id2label = build_datasets(args, tokenizer, label2id)
     num_labels = len(id2label)
+    if dev_ds is None:
+        print("[WARNING] No --dev split provided; selecting best checkpoint on --test (risk of test-set leakage).")
 
     print(f"Subtask: {args.subtask}" + (f" (anchor={args.anchor})" if args.subtask in ("category", "sentiment") else ""))
-    print(f"Train examples: {len(train_ds)} | Test examples: {len(test_ds)} | num_labels: {num_labels}")
+    dev_msg = f" | Dev examples: {len(dev_ds)}" if dev_ds is not None else ""
+    print(f"Train examples: {len(train_ds)}{dev_msg} | Test examples: {len(test_ds)} | num_labels: {num_labels}")
 
     train_label_counts = Counter(ex[-1] for ex in train_ds.examples)
     print("Train label distribution:", {id2label[k]: v for k, v in train_label_counts.items()})
@@ -240,6 +250,9 @@ def main():
     if args.fp16 and not use_amp:
         print("--fp16 requested but no CUDA device available -- running in full precision on CPU.")
 
+    eval_ds = dev_ds if dev_ds is not None else test_ds
+    eval_split = "dev" if dev_ds is not None else "test"
+    best_ckpt_path = os.path.join(args.output_dir, "best_model.pt")
     best_macro_f1 = -1.0
     for epoch in range(args.epochs):
         model.train()
@@ -258,19 +271,29 @@ def main():
             scheduler.step()
             pbar.set_postfix(loss=loss.item())
 
-        metrics = evaluate(model, test_ds, device, id2label)
-        print(f"\n[epoch {epoch+1}] accuracy={metrics['accuracy']:.4f} "
+        metrics = evaluate(model, eval_ds, device, id2label)
+        print(f"\n[epoch {epoch+1} | {eval_split}] accuracy={metrics['accuracy']:.4f} "
               f"macro_f1={metrics['macro_f1_present_categories']:.4f}")
 
         if metrics["macro_f1_present_categories"] > best_macro_f1:
             best_macro_f1 = metrics["macro_f1_present_categories"]
-            torch.save(model.state_dict(), os.path.join(args.output_dir, "best_model.pt"))
+            torch.save(model.state_dict(), best_ckpt_path)
             tokenizer.save_pretrained(args.output_dir)
-            with open(os.path.join(args.output_dir, "best_metrics.json"), "w") as f:
+            metrics_filename = "best_dev_metrics.json" if dev_ds is not None else "best_metrics.json"
+            with open(os.path.join(args.output_dir, metrics_filename), "w") as f:
                 json.dump(metrics, f, indent=2)
-            print(f"  -> new best (macro F1={best_macro_f1:.4f}), checkpoint saved")
+            print(f"  -> new best ({eval_split} macro F1={best_macro_f1:.4f}), checkpoint saved")
 
-    print(f"\nDone. Best macro F1 = {best_macro_f1:.4f}. Checkpoint: {args.output_dir}/best_model.pt")
+    if dev_ds is not None:
+        model.load_state_dict(torch.load(best_ckpt_path, map_location=device))
+        test_metrics = evaluate(model, test_ds, device, id2label)
+        print(f"\n[FINAL TEST] accuracy={test_metrics['accuracy']:.4f} "
+              f"macro_f1={test_metrics['macro_f1_present_categories']:.4f}")
+        for fname in ("best_metrics.json", "test_metrics.json"):
+            with open(os.path.join(args.output_dir, fname), "w") as f:
+                json.dump(test_metrics, f, indent=2)
+
+    print(f"\nDone. Best {eval_split} macro F1 = {best_macro_f1:.4f}. Checkpoint: {best_ckpt_path}")
 
 
 if __name__ == "__main__":

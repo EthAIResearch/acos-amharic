@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import random
 import sys
 
 import torch
@@ -26,12 +27,14 @@ from transformers import AutoTokenizer, get_linear_schedule_with_warmup
 sys.path.insert(0, os.path.dirname(__file__))
 from dataset import ByT5ACOSDataset, collate_fn
 from evaluate import evaluate_byt5_model, print_metrics_table
+from linearization import load_categories_from_label_space
 from model import ByT5ACOSModel, build_optimizer
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Train ByT5 for Amharic ACOS Quadruple Extraction.")
     parser.add_argument("--config", default="configs/stage_byt5_acos.yaml", help="Path to config YAML")
+    parser.add_argument("--label_space", default=None, help="Path to label_space.json")
     parser.add_argument("--output_dir", default=None, help="Output directory for checkpoints and logs")
     parser.add_argument("--model_name", default=None, help="HuggingFace model name (e.g. google/byt5-base)")
     parser.add_argument("--batch_size", type=int, default=None, help="Batch size per forward step")
@@ -110,13 +113,21 @@ def main():
     eval_samples = args.eval_samples if args.eval_samples is not None else training_cfg.get("eval_samples", 1000)
 
     model_cfg = cfg.get("model", {})
-    max_source_length = model_cfg.get("max_source_length", 768)
+    max_source_length = model_cfg.get("max_source_length", 1536)
     max_target_length = model_cfg.get("max_target_length", 256)
 
     data_cfg = cfg.get("data", {})
-    train_path = data_cfg.get("train", "data/prepared/train.jsonl")
-    dev_path = data_cfg.get("dev", "data/prepared/dev.jsonl")
-    test_path = data_cfg.get("test", "data/prepared/test.jsonl")
+    train_path = data_cfg.get("train", "data/prepared_clean/train.jsonl")
+    dev_path = data_cfg.get("dev", "data/prepared_clean/dev.jsonl")
+    test_path = data_cfg.get("test", "data/prepared_clean/test.jsonl")
+    label_space_path = args.label_space or data_cfg.get("label_space")
+    valid_categories = load_categories_from_label_space(label_space_path, train_path)
+
+    eval_cfg = cfg.get("evaluation", {})
+    test_num_beams = eval_cfg.get("num_beams", args.eval_beams)
+    test_length_penalty = eval_cfg.get("length_penalty", 1.0)
+    test_repetition_penalty = eval_cfg.get("repetition_penalty", 1.2)
+    test_constrained = eval_cfg.get("constrained", False)
 
     device_str = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     device = torch.device(device_str)
@@ -155,6 +166,8 @@ def main():
         "train_path": train_path,
         "dev_path": dev_path,
         "test_path": test_path,
+        "label_space_path": label_space_path,
+        "num_categories": len(valid_categories),
         "batch_size": batch_size,
         "gradient_accumulation_steps": grad_accum_steps,
         "effective_batch_size": batch_size * grad_accum_steps,
@@ -169,6 +182,12 @@ def main():
         "precision": precision,
         "eval_batch_size": eval_batch_size,
         "eval_samples": eval_samples,
+        "test_evaluation": {
+            "num_beams": test_num_beams,
+            "length_penalty": test_length_penalty,
+            "repetition_penalty": test_repetition_penalty,
+            "constrained": test_constrained,
+        },
     }
     with open(os.path.join(output_dir, "resolved_args.json"), "w", encoding="utf-8") as f:
         json.dump(resolved_args, f, indent=2)
@@ -191,12 +210,12 @@ def main():
     dev_loader = DataLoader(dev_dataset, batch_size=eval_batch_size, shuffle=False, collate_fn=collate_fn)
     test_loader = DataLoader(test_dataset, batch_size=eval_batch_size, shuffle=False, collate_fn=collate_fn)
 
-    # Subsampled dev loader for fast intermediate epoch evaluation (if enabled)
+    # Subsampled dev loader for fast intermediate epoch evaluation (deterministic random sample)
     if eval_samples and 0 < eval_samples < len(dev_dataset):
-        subset_indices = list(range(eval_samples))
+        subset_indices = sorted(random.Random(42).sample(range(len(dev_dataset)), eval_samples))
         fast_dev_dataset = Subset(dev_dataset, subset_indices)
         fast_dev_loader = DataLoader(fast_dev_dataset, batch_size=eval_batch_size, shuffle=False, collate_fn=collate_fn)
-        print(f"Intermediate epoch evaluation will use {len(fast_dev_dataset):,} dev samples for speed.")
+        print(f"Intermediate epoch evaluation will use {len(fast_dev_dataset):,} deterministic dev samples for speed.")
     else:
         fast_dev_loader = dev_loader
 
@@ -342,6 +361,7 @@ def main():
             device=device,
             max_target_length=max_target_length,
             num_beams=args.eval_beams,
+            valid_categories=valid_categories,
             precision=precision,
         )
         print_metrics_table(dev_metrics, title=f"Dev Metrics (Epoch {epoch})")
@@ -384,7 +404,11 @@ def main():
         tokenizer=tokenizer,
         device=device,
         max_target_length=max_target_length,
-        num_beams=args.eval_beams,
+        num_beams=test_num_beams,
+        length_penalty=test_length_penalty,
+        repetition_penalty=test_repetition_penalty,
+        constrained=test_constrained,
+        valid_categories=valid_categories,
         precision=precision,
     )
     print_metrics_table(test_metrics, title="Final Test Evaluation Results")

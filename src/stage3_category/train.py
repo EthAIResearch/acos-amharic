@@ -41,7 +41,7 @@ def load_config_defaults(config_path):
         cfg = yaml.safe_load(f)
     flat = {"model_name": cfg.get("model_name"), "output_dir": cfg.get("output_dir")}
     data = cfg.get("data", {})
-    flat.update({"train": data.get("train"), "test": data.get("test"),
+    flat.update({"train": data.get("train"), "dev": data.get("dev"), "test": data.get("test"),
                  "label_space": data.get("label_space"), "max_length": data.get("max_length")})
     training = cfg.get("training", {})
     flat.update({"epochs": training.get("epochs"), "batch_size": training.get("batch_size"),
@@ -126,6 +126,8 @@ def main():
 
     ap = argparse.ArgumentParser(parents=[pre])
     ap.add_argument("--train", required="train" not in config_defaults)
+    ap.add_argument("--dev", default=None,
+                    help="Path to dev dataset for checkpoint selection (avoids test-set leakage).")
     ap.add_argument("--test", required="test" not in config_defaults)
     ap.add_argument("--label_space", required="label_space" not in config_defaults,
                      help="path to label_space.json (defines the fixed category list)")
@@ -167,10 +169,16 @@ def main():
 
     tokenizer = AutoTokenizer.from_pretrained(args.model_name)
     train_ds = CategoryPairDataset(args.train, tokenizer, label2id, max_length=args.max_length)
+    dev_ds = CategoryPairDataset(args.dev, tokenizer, label2id, max_length=args.max_length) if args.dev else None
     test_ds = CategoryPairDataset(args.test, tokenizer, label2id, max_length=args.max_length)
+    if dev_ds is None:
+        print("[WARNING] No --dev split provided; selecting best checkpoint on --test (risk of test-set leakage).")
 
     print(f"Train examples: {len(train_ds)} (skipped {train_ds.skipped_unknown_label} unknown-label, "
           f"{train_ds.skipped_truncated} truncated-span)")
+    if dev_ds is not None:
+        print(f"Dev examples: {len(dev_ds)} (skipped {dev_ds.skipped_unknown_label} unknown-label, "
+              f"{dev_ds.skipped_truncated} truncated-span)")
     print(f"Test examples: {len(test_ds)} (skipped {test_ds.skipped_unknown_label} unknown-label, "
           f"{test_ds.skipped_truncated} truncated-span)")
 
@@ -208,6 +216,9 @@ def main():
     if args.fp16 and not use_amp:
         print("--fp16 requested but no CUDA device available -- running in full precision on CPU.")
 
+    eval_ds = dev_ds if dev_ds is not None else test_ds
+    eval_split = "dev" if dev_ds is not None else "test"
+    best_ckpt_path = os.path.join(args.output_dir, "best_model.pt")
     best_macro_f1 = -1.0
     for epoch in range(args.epochs):
         model.train()
@@ -226,21 +237,33 @@ def main():
             scheduler.step()
             pbar.set_postfix(loss=loss.item())
 
-        metrics = evaluate(model, test_ds, device, id2label)
-        print(f"\n[epoch {epoch+1}] accuracy={metrics['accuracy']:.4f} "
+        metrics = evaluate(model, eval_ds, device, id2label)
+        print(f"\n[epoch {epoch+1} | {eval_split}] accuracy={metrics['accuracy']:.4f} "
               f"macro_f1_present={metrics['macro_f1_present_categories']:.4f} "
-              f"(macro_f1_all_22={metrics['macro_f1_all_categories']:.4f}, "
-              f"{metrics['n_categories_absent_from_eval_set']} categories absent from test)")
+              f"(macro_f1_all={metrics['macro_f1_all_categories']:.4f}, "
+              f"{metrics['n_categories_absent_from_eval_set']} categories absent from {eval_split})")
 
         if metrics["macro_f1_present_categories"] > best_macro_f1:
             best_macro_f1 = metrics["macro_f1_present_categories"]
-            torch.save(model.state_dict(), os.path.join(args.output_dir, "best_model.pt"))
+            torch.save(model.state_dict(), best_ckpt_path)
             tokenizer.save_pretrained(args.output_dir)
-            with open(os.path.join(args.output_dir, "best_metrics.json"), "w") as f:
+            metrics_filename = "best_dev_metrics.json" if dev_ds is not None else "best_metrics.json"
+            with open(os.path.join(args.output_dir, metrics_filename), "w") as f:
                 json.dump(metrics, f, indent=2)
-            print(f"  -> new best (macro F1 [present categories]={best_macro_f1:.4f}), checkpoint saved")
+            print(f"  -> new best ({eval_split} macro F1 [present]={best_macro_f1:.4f}), checkpoint saved")
 
-    print(f"\nDone. Best macro F1 (present categories) = {best_macro_f1:.4f}. Checkpoint: {args.output_dir}/best_model.pt")
+    if dev_ds is not None:
+        model.load_state_dict(torch.load(best_ckpt_path, map_location=device))
+        test_metrics = evaluate(model, test_ds, device, id2label)
+        print(f"\n[FINAL TEST] accuracy={test_metrics['accuracy']:.4f} "
+              f"macro_f1_present={test_metrics['macro_f1_present_categories']:.4f} "
+              f"(macro_f1_all={test_metrics['macro_f1_all_categories']:.4f}, "
+              f"{test_metrics['n_categories_absent_from_eval_set']} categories absent from test)")
+        for fname in ("best_metrics.json", "test_metrics.json"):
+            with open(os.path.join(args.output_dir, fname), "w") as f:
+                json.dump(test_metrics, f, indent=2)
+
+    print(f"\nDone. Best {eval_split} macro F1 (present categories) = {best_macro_f1:.4f}. Checkpoint: {best_ckpt_path}")
     print("Per-category breakdown of best checkpoint saved to best_metrics.json -- "
           "check support=0 categories separately from genuinely low-scoring ones with real support.")
 

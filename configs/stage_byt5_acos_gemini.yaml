@@ -8,9 +8,10 @@ data:
   train: data/prepared_gemini/train.jsonl
   dev: data/prepared_gemini/dev.jsonl
   test: data/prepared_gemini/test.jsonl
+  label_space: data/prepared_gemini/label_space.json
 
 model:
-  max_source_length: 768    # Raw UTF-8 bytes for Amharic input sentences
+  max_source_length: 1536   # Raw UTF-8 bytes (~512 Ethiopic characters; prevents 33% Gemini truncation)
   max_target_length: 256    # Raw UTF-8 bytes for linearized quadruple targets
 
 training:
