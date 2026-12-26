@@ -1,0 +1,305 @@
+{
+  "full_quad": {
+    "precision": 0.16554673182651192,
+    "recall": 0.15838690824079485,
+    "f1": 0.16188769414575868,
+    "tp": 813,
+    "fp": 4098,
+    "fn": 4320
+  },
+  "explicit_quad": {
+    "precision": 0.15846153846153846,
+    "recall": 0.17264498826684546,
+    "f1": 0.16524947858174235,
+    "tp": 515,
+    "fp": 2735,
+    "fn": 2468
+  },
+  "implicit_quad": {
+    "precision": 0.1794099939795304,
+    "recall": 0.1386046511627907,
+    "f1": 0.1563893991078457,
+    "tp": 298,
+    "fp": 1363,
+    "fn": 1852
+  },
+  "aope": {
+    "precision": 0.27855833842394623,
+    "recall": 0.26651081239041496,
+    "f1": 0.27240143369175623,
+    "tp": 1368,
+    "fp": 3543,
+    "fn": 3765
+  },
+  "aste": {
+    "precision": 0.24414579515373652,
+    "recall": 0.23358659653224234,
+    "f1": 0.2387495021903624,
+    "tp": 1199,
+    "fp": 3712,
+    "fn": 3934
+  },
+  "ate": {
+    "precision": 0.4978413383702105,
+    "recall": 0.5327750505342189,
+    "f1": 0.5147161389315108,
+    "tp": 1845,
+    "fp": 1861,
+    "fn": 1618
+  },
+  "ote": {
+    "precision": 0.4036870716142756,
+    "recall": 0.4195529353967084,
+    "f1": 0.4114671163575042,
+    "tp": 1708,
+    "fp": 2523,
+    "fn": 2363
+  },
+  "acse": {
+    "precision": 0.29871716554673183,
+    "recall": 0.2857977790765634,
+    "f1": 0.29211469534050183,
+    "tp": 1467,
+    "fp": 3444,
+    "fn": 3666
+  },
+  "cat_sent": {
+    "precision": 0.48951333740582365,
+    "recall": 0.4683421001363725,
+    "f1": 0.47869374751095184,
+    "tp": 2404,
+    "fp": 2507,
+    "fn": 2729
+  },
+  "clitic_normalized": {
+    "full_quad": {
+      "precision": 0.16615760537568725,
+      "recall": 0.15897136177673876,
+      "f1": 0.16248506571087215,
+      "tp": 816,
+      "fp": 4095,
+      "fn": 4317
+    },
+    "explicit_quad": {
+      "precision": 0.15938461538461537,
+      "recall": 0.1736506872276232,
+      "f1": 0.16621209690357772,
+      "tp": 518,
+      "fp": 2732,
+      "fn": 2465
+    },
+    "implicit_quad": {
+      "precision": 0.1794099939795304,
+      "recall": 0.1386046511627907,
+      "f1": 0.1563893991078457,
+      "tp": 298,
+      "fp": 1363,
+      "fn": 1852
+    },
+    "aope": {
+      "precision": 0.2795764610059051,
+      "recall": 0.2674849016169881,
+      "f1": 0.2733970529669454,
+      "tp": 1373,
+      "fp": 3538,
+      "fn": 3760
+    },
+    "aste": {
+      "precision": 0.24516391773569537,
+      "recall": 0.2345606857588155,
+      "f1": 0.23974512146555157,
+      "tp": 1204,
+      "fp": 3707,
+      "fn": 3929
+    },
+    "ate": {
+      "precision": 0.5016189962223422,
+      "recall": 0.5369728480647025,
+      "f1": 0.5186941964285715,
+      "tp": 1859,
+      "fp": 1847,
+      "fn": 1603
+    },
+    "ote": {
+      "precision": 0.4036870716142756,
+      "recall": 0.4195529353967084,
+      "f1": 0.4114671163575042,
+      "tp": 1708,
+      "fp": 2523,
+      "fn": 2363
+    }
+  },
+  "clitic_homophone_normalized": {
+    "full_quad": {
+      "precision": 0.16615760537568725,
+      "recall": 0.15897136177673876,
+      "f1": 0.16248506571087215,
+      "tp": 816,
+      "fp": 4095,
+      "fn": 4317
+    },
+    "explicit_quad": {
+      "precision": 0.15938461538461537,
+      "recall": 0.1736506872276232,
+      "f1": 0.16621209690357772,
+      "tp": 518,
+      "fp": 2732,
+      "fn": 2465
+    },
+    "implicit_quad": {
+      "precision": 0.1794099939795304,
+      "recall": 0.1386046511627907,
+      "f1": 0.1563893991078457,
+      "tp": 298,
+      "fp": 1363,
+      "fn": 1852
+    },
+    "aope": {
+      "precision": 0.2795764610059051,
+      "recall": 0.2674849016169881,
+      "f1": 0.2733970529669454,
+      "tp": 1373,
+      "fp": 3538,
+      "fn": 3760
+    },
+    "aste": {
+      "precision": 0.24516391773569537,
+      "recall": 0.2345606857588155,
+      "f1": 0.23974512146555157,
+      "tp": 1204,
+      "fp": 3707,
+      "fn": 3929
+    },
+    "ate": {
+      "precision": 0.5016189962223422,
+      "recall": 0.5369728480647025,
+      "f1": 0.5186941964285715,
+      "tp": 1859,
+      "fp": 1847,
+      "fn": 1603
+    },
+    "ote": {
+      "precision": 0.4036870716142756,
+      "recall": 0.4195529353967084,
+      "f1": 0.4114671163575042,
+      "tp": 1708,
+      "fp": 2523,
+      "fn": 2363
+    }
+  },
+  "sample_predictions": [
+    {
+      "text": "\u12c8\u1208\u130b \u1295\u1341\u1203\u1295 \u12a5\u12eb\u1208\u1240 \u12a5\u1293\u1295\u1270 \u12a5\u12da\u1205 \u1275\u1240\u120d\u12f1\u1265\u1293\u120b\u127d\u1201 \u12a0\u12ed\u12f0\u120d ? \u12c8\u12eb\u1294\u121d \u1232\u12c8\u12f5\u1245 \u12a5\u1295\u12f5\u1205 \u12a0\u12f5\u122d\u130e\u1275 \u1290\u1260\u122d",
+      "pred_string": "[ \u1295\u1341\u1203\u1295 | PUBLIC_SAFETY#CRIME | NEGATIVE | \u12a5\u12eb\u1208\u1240 ]",
+      "gold_string": "[ \u1295\u1341\u1203\u1295 | PUBLIC_SAFETY#CRIME | NEGATIVE | \u12a5\u12eb\u1208\u1240 ]",
+      "pred_quads": [
+        [
+          "\u1295\u1341\u1203\u1295",
+          "PUBLIC_SAFETY#CRIME",
+          "NEGATIVE",
+          "\u12a5\u12eb\u1208\u1240"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u1295\u1341\u1203\u1295",
+          "PUBLIC_SAFETY#CRIME",
+          "NEGATIVE",
+          "\u12a5\u12eb\u1208\u1240"
+        ]
+      ]
+    },
+    {
+      "text": "\u12e8\u12a0\u121b\u122b \u12a2\u120a\u1275 \u1329\u12a8\u1275 \u1208\u1218\u1270\u12a8\u120d \u12a0\u121b\u122b\u132d \u1265\u127b\u1293 \u1260\u12dd\u1205 \u12a0\u121b\u122b \u1201\u1209\u121d \u12e8\u1325\u1243\u1271 \u1230\u1208\u1263 \u12e8\u1295\u1339\u1200\u1295 \u12ed\u1348\u1233\u120d",
+      "pred_string": "[ \u12e8\u1325\u1243\u1271 | PUBLIC_SAFETY#CRIME | NEGATIVE | \u1230\u1208\u1263 ]",
+      "gold_string": "[ \u12e8\u1325\u1243\u1271 | PUBLIC_SAFETY#CRIME | NEGATIVE | \u1230\u1208\u1263 ]",
+      "pred_quads": [
+        [
+          "\u12e8\u1325\u1243\u1271",
+          "PUBLIC_SAFETY#CRIME",
+          "NEGATIVE",
+          "\u1230\u1208\u1263"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u12e8\u1325\u1243\u1271",
+          "PUBLIC_SAFETY#CRIME",
+          "NEGATIVE",
+          "\u1230\u1208\u1263"
+        ]
+      ]
+    },
+    {
+      "text": "\u122b\u1233\u127d\u1201 \u12a5\u1295\u12f3\u1275\u12f0\u1218\u1230\u1231 \u1270\u1320\u1295\u1240\u1241 \u12a0\u1265\u122f\u127d\u1201 \u12a0\u1263\u120d \u12e8\u1206\u1290\u1293 \u12a2\u1275\u12ee\u1335\u12eb \u12eb\u1208 \u1201\u1209 \u1265\u120d\u1345\u130d\u1293 \u1218\u1235\u120f\u127d\u128b\u120d",
+      "pred_string": "[ \u1265\u120d\u1345\u130d\u1293 | GOVERNANCE#TRANSPARENCY | NEGATIVE | NULL ]",
+      "gold_string": "[ \u1265\u120d\u1345\u130d\u1293 | GOVERNANCE#TRANSPARENCY | NEGATIVE | \u1270\u1320\u1295\u1240\u1241 ]",
+      "pred_quads": [
+        [
+          "\u1265\u120d\u1345\u130d\u1293",
+          "GOVERNANCE#TRANSPARENCY",
+          "NEGATIVE",
+          "NULL"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u1265\u120d\u1345\u130d\u1293",
+          "GOVERNANCE#TRANSPARENCY",
+          "NEGATIVE",
+          "\u1270\u1320\u1295\u1240\u1241"
+        ]
+      ]
+    },
+    {
+      "text": "\u12a8\u12c8\u1308\u120d \u1324\u1293 \u130b\u1238\u1293 \u12eb\u1208\u12c9 \u1218\u1290\u1308\u12f5 \u1262\u1230\u122b \u12f0\u1234\u1295 \u12a8\u120b\u120a\u1260\u120b\u00a0 \u1263\u1215\u122d\u12f3\u122d\u1293 \u130e\u1295\u12f0\u122d \u130b\u122d \u1208\u121b\u1308\u1293\u1298\u1275 \u12e8\u1270\u123b\u1208 \u12a0\u121b\u122b\u132d \u1218\u1295\u1308\u12f5 \u1290\u12c9",
+      "pred_string": "[ \u1218\u1290\u1308\u12f5 | INFRASTRUCTURE#TRANSPORTATION | POSITIVE | \u12a0\u121b\u122b\u132d ]",
+      "gold_string": "[ \u1218\u1290\u1308\u12f5 | INFRASTRUCTURE#TRANSPORTATION | POSITIVE | \u12e8\u1270\u123b\u1208 \u12a0\u121b\u122b\u132d ]",
+      "pred_quads": [
+        [
+          "\u1218\u1290\u1308\u12f5",
+          "INFRASTRUCTURE#TRANSPORTATION",
+          "POSITIVE",
+          "\u12a0\u121b\u122b\u132d"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u1218\u1290\u1308\u12f5",
+          "INFRASTRUCTURE#TRANSPORTATION",
+          "POSITIVE",
+          "\u12e8\u1270\u123b\u1208 \u12a0\u121b\u122b\u132d"
+        ]
+      ]
+    },
+    {
+      "text": "\u1200\u1308\u122c \u1293\u134d\u1246\u1274 \u1230\u120b\u121d\u123d \u1265\u12dd\u1275\u12dd\u1275 \u12ed\u1260\u120d",
+      "pred_string": "[ \u1230\u120b\u121d\u123d | PUBLIC_SAFETY#CRIME | POSITIVE | \u1293\u134d\u1246\u1274 ]",
+      "gold_string": "[ \u1230\u120b\u121d\u123d | PUBLIC_SAFETY#CRIME | POSITIVE | \u1265\u12dd\u1275\u12dd\u1275 \u12ed\u1260\u120d ]",
+      "pred_quads": [
+        [
+          "\u1230\u120b\u121d\u123d",
+          "PUBLIC_SAFETY#CRIME",
+          "POSITIVE",
+          "\u1293\u134d\u1246\u1274"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u1230\u120b\u121d\u123d",
+          "PUBLIC_SAFETY#CRIME",
+          "POSITIVE",
+          "\u1265\u12dd\u1275\u12dd\u1275 \u12ed\u1260\u120d"
+        ]
+      ]
+    }
+  ],
+  "generation_config": {
+    "num_beams": 4,
+    "length_penalty": 1.0,
+    "repetition_penalty": 1.2,
+    "constrained": true,
+    "constrain_spans": true,
+    "num_categories": 22
+  }
+}

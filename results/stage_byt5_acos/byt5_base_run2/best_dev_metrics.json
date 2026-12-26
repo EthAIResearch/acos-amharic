@@ -1,0 +1,305 @@
+{
+  "full_quad": {
+    "precision": 0.192,
+    "recall": 0.18373205741626794,
+    "f1": 0.18777506112469441,
+    "tp": 192,
+    "fp": 808,
+    "fn": 853
+  },
+  "explicit_quad": {
+    "precision": 0.18867924528301888,
+    "recall": 0.2054794520547945,
+    "f1": 0.19672131147540983,
+    "tp": 120,
+    "fp": 516,
+    "fn": 464
+  },
+  "implicit_quad": {
+    "precision": 0.1978021978021978,
+    "recall": 0.1561822125813449,
+    "f1": 0.17454545454545456,
+    "tp": 72,
+    "fp": 292,
+    "fn": 389
+  },
+  "aope": {
+    "precision": 0.302,
+    "recall": 0.2889952153110048,
+    "f1": 0.2953545232273839,
+    "tp": 302,
+    "fp": 698,
+    "fn": 743
+  },
+  "aste": {
+    "precision": 0.28,
+    "recall": 0.2679425837320574,
+    "f1": 0.27383863080684595,
+    "tp": 280,
+    "fp": 720,
+    "fn": 765
+  },
+  "ate": {
+    "precision": 0.4860724233983287,
+    "recall": 0.5193452380952381,
+    "f1": 0.5021582733812949,
+    "tp": 349,
+    "fp": 369,
+    "fn": 323
+  },
+  "ote": {
+    "precision": 0.42857142857142855,
+    "recall": 0.4548736462093863,
+    "f1": 0.4413309982486865,
+    "tp": 378,
+    "fp": 504,
+    "fn": 453
+  },
+  "acse": {
+    "precision": 0.311,
+    "recall": 0.2976076555023923,
+    "f1": 0.30415647921760397,
+    "tp": 311,
+    "fp": 689,
+    "fn": 734
+  },
+  "cat_sent": {
+    "precision": 0.489,
+    "recall": 0.46794258373205744,
+    "f1": 0.47823960880195604,
+    "tp": 489,
+    "fp": 511,
+    "fn": 556
+  },
+  "clitic_normalized": {
+    "full_quad": {
+      "precision": 0.192,
+      "recall": 0.18373205741626794,
+      "f1": 0.18777506112469441,
+      "tp": 192,
+      "fp": 808,
+      "fn": 853
+    },
+    "explicit_quad": {
+      "precision": 0.18867924528301888,
+      "recall": 0.2054794520547945,
+      "f1": 0.19672131147540983,
+      "tp": 120,
+      "fp": 516,
+      "fn": 464
+    },
+    "implicit_quad": {
+      "precision": 0.1978021978021978,
+      "recall": 0.1561822125813449,
+      "f1": 0.17454545454545456,
+      "tp": 72,
+      "fp": 292,
+      "fn": 389
+    },
+    "aope": {
+      "precision": 0.302,
+      "recall": 0.2889952153110048,
+      "f1": 0.2953545232273839,
+      "tp": 302,
+      "fp": 698,
+      "fn": 743
+    },
+    "aste": {
+      "precision": 0.28,
+      "recall": 0.2679425837320574,
+      "f1": 0.27383863080684595,
+      "tp": 280,
+      "fp": 720,
+      "fn": 765
+    },
+    "ate": {
+      "precision": 0.4860724233983287,
+      "recall": 0.5193452380952381,
+      "f1": 0.5021582733812949,
+      "tp": 349,
+      "fp": 369,
+      "fn": 323
+    },
+    "ote": {
+      "precision": 0.42857142857142855,
+      "recall": 0.4548736462093863,
+      "f1": 0.4413309982486865,
+      "tp": 378,
+      "fp": 504,
+      "fn": 453
+    }
+  },
+  "clitic_homophone_normalized": {
+    "full_quad": {
+      "precision": 0.192,
+      "recall": 0.18373205741626794,
+      "f1": 0.18777506112469441,
+      "tp": 192,
+      "fp": 808,
+      "fn": 853
+    },
+    "explicit_quad": {
+      "precision": 0.18867924528301888,
+      "recall": 0.2054794520547945,
+      "f1": 0.19672131147540983,
+      "tp": 120,
+      "fp": 516,
+      "fn": 464
+    },
+    "implicit_quad": {
+      "precision": 0.1978021978021978,
+      "recall": 0.1561822125813449,
+      "f1": 0.17454545454545456,
+      "tp": 72,
+      "fp": 292,
+      "fn": 389
+    },
+    "aope": {
+      "precision": 0.302,
+      "recall": 0.2889952153110048,
+      "f1": 0.2953545232273839,
+      "tp": 302,
+      "fp": 698,
+      "fn": 743
+    },
+    "aste": {
+      "precision": 0.28,
+      "recall": 0.2679425837320574,
+      "f1": 0.27383863080684595,
+      "tp": 280,
+      "fp": 720,
+      "fn": 765
+    },
+    "ate": {
+      "precision": 0.4860724233983287,
+      "recall": 0.5193452380952381,
+      "f1": 0.5021582733812949,
+      "tp": 349,
+      "fp": 369,
+      "fn": 323
+    },
+    "ote": {
+      "precision": 0.42857142857142855,
+      "recall": 0.4548736462093863,
+      "f1": 0.4413309982486865,
+      "tp": 378,
+      "fp": 504,
+      "fn": 453
+    }
+  },
+  "sample_predictions": [
+    {
+      "text": "\u1260\u1323\u121d \u12e8\u121a\u1308\u122d\u1218\u129d \u1208\u121d\u1295 \u12ed\u1218\u1235\u120b\u127d\u12cb\u120d \u130d\u1265\u1346\u127d\u00a0 \u12a5\u1295\u12f0\u12da \u121a\u1209\u1295\u00a0 \u1218\u1295\u130d\u1235\u1275 \u1241\u122d\u1323\u1278\u12c9\u1295 \u1218\u1295\u1308\u122d \u12a0\u1208\u1260\u1275 \u1263\u1263\u12ed \u12a0\u1295 \u12f0\u122b\u12f0\u122d\u1218",
+      "pred_string": "[ \u1218\u1295\u130d\u1235\u1275 | GOVERNANCE#TRANSPARENCY | POSITIVE | \u1241\u122d\u1323\u1278\u12c9\u1295 \u1218\u1295\u1308\u122d \u12a0\u1208\u1260\u1275 ]",
+      "gold_string": "[ \u1218\u1295\u130d\u1235\u1275 | GOVERNANCE#TRANSPARENCY | POSITIVE | \u1241\u122d\u1323\u1278\u12c9\u1295 \u1218\u1295\u1308\u122d \u12a0\u1208\u1260\u1275 ]",
+      "pred_quads": [
+        [
+          "\u1218\u1295\u130d\u1235\u1275",
+          "GOVERNANCE#TRANSPARENCY",
+          "POSITIVE",
+          "\u1241\u122d\u1323\u1278\u12c9\u1295 \u1218\u1295\u1308\u122d \u12a0\u1208\u1260\u1275"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u1218\u1295\u130d\u1235\u1275",
+          "GOVERNANCE#TRANSPARENCY",
+          "POSITIVE",
+          "\u1241\u122d\u1323\u1278\u12c9\u1295 \u1218\u1295\u1308\u122d \u12a0\u1208\u1260\u1275"
+        ]
+      ]
+    },
+    {
+      "text": "\u12a5\u12cd\u1290\u1275 \u12a5\u1208\u1200\u1208\u1201 \u127d\u130d\u1229\u1295 \u12a8\u1235\u122d \u1218\u1235\u1228\u1271 \u12a0\u12cd\u1243\u127d\u1201 \u12eb\u1208\u134d\u122b\u127b \u12eb\u1208\u12a0\u12f5\u122d\u1263\u12ed\u1290\u1275 \u12a8\u12a0\u1201\u1291 \u1270\u1290\u130b\u130d\u122b\u127d\u1201 \u1265\u1275\u1240\u122d\u1261 \u12ed\u123b\u120b\u120d \u1260\u12cb\u1293\u1290\u1275 \u12a2\u1275\u12ec\u133d\u12eb \u12a6\u122d\u1276\u1235\u12f6\u12ad\u1235 \u1264\u1270\u12ad\u122d\u1235\u1275\u12eb\u1295 \u12ed\u1245\u122d\u1273 \u1218\u1320\u12e8\u1245 \u12a0\u1208\u1263\u1275 \u1208\u121d\u1295 \u1208\u121a\u1263\u1208\u12cd \u1265\u12d9 \u121d\u12ad\u1295\u12eb\u1275 \u12a0\u1208\u12cd\u1293",
+      "pred_string": "[ \u12ed\u1245\u122d\u1273 | SOCIAL#EQUALITY_JUSTICE | NEGATIVE | \u1218\u1320\u12e8\u1245 \u12a0\u1208\u1263\u1275 ]",
+      "gold_string": "[ NULL | SOCIAL#COMMUNITY_SUPPORT | NEGATIVE | \u12ed\u1245\u122d\u1273 \u1218\u1320\u12e8\u1245 \u12a0\u1208\u1263\u1275 ]",
+      "pred_quads": [
+        [
+          "\u12ed\u1245\u122d\u1273",
+          "SOCIAL#EQUALITY_JUSTICE",
+          "NEGATIVE",
+          "\u1218\u1320\u12e8\u1245 \u12a0\u1208\u1263\u1275"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "NULL",
+          "SOCIAL#COMMUNITY_SUPPORT",
+          "NEGATIVE",
+          "\u12ed\u1245\u122d\u1273 \u1218\u1320\u12e8\u1245 \u12a0\u1208\u1263\u1275"
+        ]
+      ]
+    },
+    {
+      "text": "\u12ed\u1308\u1263\u120d \u12a0\u12a9\u1228\u1270\u1205\u1293\u120d \u1240\u1293 \u12a5\u1295\u12f5\u1295\u120d \u12a0\u12f5\u122d\u1308\u1205\u1293\u120d \u1260\u1323\u121d \u12a5\u1293\u1218\u1230\u130d\u1295\u1200\u1208\u1295",
+      "pred_string": "[ NULL | SOCIAL#COMMUNITY_SUPPORT | POSITIVE | \u12a0\u12a9\u1228\u1270\u1205\u1293\u120d ]",
+      "gold_string": "[ NULL | GOVERNANCE#TRANSPARENCY | POSITIVE | \u12a0\u12a9\u1228\u1270\u1205\u1293\u120d ]",
+      "pred_quads": [
+        [
+          "NULL",
+          "SOCIAL#COMMUNITY_SUPPORT",
+          "POSITIVE",
+          "\u12a0\u12a9\u1228\u1270\u1205\u1293\u120d"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "NULL",
+          "GOVERNANCE#TRANSPARENCY",
+          "POSITIVE",
+          "\u12a0\u12a9\u1228\u1270\u1205\u1293\u120d"
+        ]
+      ]
+    },
+    {
+      "text": "\u121d\u1295\u130d\u12dc\u121d \u1260\u12a5\u12cd\u1290\u1275 \u1218\u1295\u1308\u12f5 \u1235\u1275\u1313\u12dd \u12e8\u12a5\u12cd\u1290\u1275 \u130c\u1273 \u12ed\u1320\u1265\u1245\u1200\u120d \u12e8\u12a2\u1275\u12e8\u12eb \u1218\u122d\u12a8\u1265 \u1275\u1240\u1325\u120b\u1208\u127d \u12a2\u1275\u12ee\u1335\u12eb \u1260\u121d\u1295 \u12a0\u12ed\u1290\u1275 \u12cd\u1235\u1265\u1235\u1265 \u127d\u130d\u122d \u1270\u1270\u1265\u1275\u1263 \u12e8\u1246\u12e8\u127d\u12cd \u12a5\u12cd\u1290\u1275\u1293 \u1295\u130b\u1275 \u12a5\u12eb\u12f0\u122d \u12ed\u1320\u122b\u120d \u1265\u127b \u121d\u1295\u130d\u1235\u1275 \u1233\u12ed\u1230\u1229 \u1218\u12ad\u1260\u122d \u120b\u12ed \u1275\u120d\u1245 \u1235\u122b \u1218\u1235\u122b\u1275 \u12a0\u1208\u1260\u1275 \u12e8\u1205\u12dd\u1265\u1295 \u12a0\u121b\u1293 \u12e8\u1200\u1308\u122d\u1295 \u127d\u130d\u122d \u12e8\u121a\u1228\u12f3 \u1218 \u123e\u121d \u12a0\u1208\u1260\u1275 \u1219\u1235\u1293\u12cd \u1232\u12c8\u1323 \u12e8\u12a5\u12cd\u1290\u1275 \u121d\u12f5\u122d \u12ed\u1218\u1323\u120d \u130d\u1293 \u12eb\u1208\u134b\u120d \u12cd\u1324\u1275 \u130d\u1295 \u12ed\u1218\u1323\u120d \u120c\u1265\u1290\u1275 \u12e8\u121a\u1320\u12e8\u134d \u1275\u12cd\u120d\u12f5 \u12eb\u1235\u1348\u120d\u130b\u120d \u12a0\u120b\u1205 \u12ed\u1320\u1265\u1245\u1205 \u1265\u12d9 \u12ed\u1228\u130d\u121d\u1200\u120d \u1265\u12d9 \u12ed\u1218\u122d\u1245\u1200\u120d \u12a5\u12cd\u1290\u1275 \u1273\u1238\u1295\u134b\u1208\u127d \u12e8\u1200\u12ed\u121d\u122e \u1230\u120b\u121d \u1275\u1230\u1323\u1208\u127d",
+      "pred_string": "[ \u1219\u1235\u1293\u12cd | GOVERNANCE#TRANSPARENCY | POSITIVE | \u1275\u120d\u1245 \u1235\u122b \u1218\u1235\u122b\u1275 \u12a0\u1208\u1260\u1275 ]",
+      "gold_string": "[ \u1219\u1235\u1293\u12cd | GOVERNANCE#TRANSPARENCY | NEGATIVE | \u1232\u12c8\u1323 ]",
+      "pred_quads": [
+        [
+          "\u1219\u1235\u1293\u12cd",
+          "GOVERNANCE#TRANSPARENCY",
+          "POSITIVE",
+          "\u1275\u120d\u1245 \u1235\u122b \u1218\u1235\u122b\u1275 \u12a0\u1208\u1260\u1275"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u1219\u1235\u1293\u12cd",
+          "GOVERNANCE#TRANSPARENCY",
+          "NEGATIVE",
+          "\u1232\u12c8\u1323"
+        ]
+      ]
+    },
+    {
+      "text": "\u12a8\u12da \u1260\u134a\u1275 \u122d\u1266\u1275 \u12a9\u123a\u1293 \u130d\u1265\u1276 \u121d\u130d\u1265 \u1230\u122d\u1246 \u12eb\u1260\u120b\u12cd \u12c8\u1295\u1300\u1208\u129b \u120b\u1263 \u1275\u1265\u120e\u00a0 \u12a0\u1218\u1275 \u1235\u12f5\u1235\u1275 \u12c8\u122d \u1270\u1348\u1228\u12f0\u1260\u1275 \u1260\u12db\u12cd \u12c8\u122d \u12cd\u1235\u1325 \u12e8\u00a0 \u12a0\u1218\u1275\u1205\u133b\u1295 \u120d\u1305 \u1208\u1218\u12f5\u1348\u122d \u1219\u12a8\u122b \u12e8\u1228\u1308\u12cd \u130d\u1208\u1230\u1265\u00a0 \u12a0\u1218\u1275 \u1270\u1348\u1228\u12f0\u1260\u1275 \u12db\u122c\u121d\u00a0 \u1239\u1309\u1325 \u1290\u12cd \u123d\u130d\u129d \u12eb\u120b\u127d\u1201\u1275 \u1208\u120d\u121b\u1275 \u1290\u12cd \u120d\u1325\u134b\u1275 \u134d\u122d\u12f1\u121d \u1208\u1293\u1295\u1270\u12cd \u1270\u12cd\u1290\u12cd \u12a5\u1293 \u12a5\u129b\u1235 \u1208\u121d\u1295\u12f0\u1290\u12cd \u121d\u1295\u1208\u134b\u12cd \u12f3\u12ed \u12c8\u12f0 \u12c8\u1295\u1300\u120d \u12e8\u12cd \u121a\u1348\u1228\u12f5\u1265\u1295\u1295 \u1218\u1308\u1218\u1275 \u12a0\u12eb\u1245\u1270 \u1260 \u12a0\u1200\u1295 \u1230\u12d5\u1275 \u12a2\u1275\u12ee\u1335\u12eb \u12cd\u1235\u1325 \u12a0\u12cb\u132d \u1206\u1296\u121a\u1273\u12e8\u129d \u1290\u1308\u122d \u1262\u1296\u122d \u1235\u122d\u1246\u1275 \u12dd\u122d\u134d\u12eb\u1293 \u121b\u1348\u1293\u1240\u120d",
+      "pred_string": "[ \u1235\u122d\u1246\u1275 \u12dd\u122d\u134d\u12eb\u1293 \u121b\u1348\u1293\u1240\u120d | PUBLIC_SAFETY#CRIME | NEGATIVE | \u12a0\u12cb\u132d \u1206\u1296\u121a\u1273\u12e8\u129d ]",
+      "gold_string": "[ \u134d\u122d\u12f1\u121d | SOCIAL#EQUALITY_JUSTICE | NEGATIVE | \u1208\u1293\u1295\u1270\u12cd \u1270\u12cd\u1290\u12cd ]",
+      "pred_quads": [
+        [
+          "\u1235\u122d\u1246\u1275 \u12dd\u122d\u134d\u12eb\u1293 \u121b\u1348\u1293\u1240\u120d",
+          "PUBLIC_SAFETY#CRIME",
+          "NEGATIVE",
+          "\u12a0\u12cb\u132d \u1206\u1296\u121a\u1273\u12e8\u129d"
+        ]
+      ],
+      "gold_quads": [
+        [
+          "\u134d\u122d\u12f1\u121d",
+          "SOCIAL#EQUALITY_JUSTICE",
+          "NEGATIVE",
+          "\u1208\u1293\u1295\u1270\u12cd \u1270\u12cd\u1290\u12cd"
+        ]
+      ]
+    }
+  ],
+  "generation_config": {
+    "num_beams": 1,
+    "length_penalty": 1.0,
+    "repetition_penalty": 1.2,
+    "constrained": false,
+    "constrain_spans": false,
+    "num_categories": 22
+  }
+}

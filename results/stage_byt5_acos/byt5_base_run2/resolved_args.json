@@ -1,0 +1,28 @@
+{
+  "model_name": "google/byt5-base",
+  "train_path": "data/prepared_clean/train.jsonl",
+  "dev_path": "data/prepared_clean/dev.jsonl",
+  "test_path": "data/prepared_clean/test.jsonl",
+  "label_space_path": "data/prepared_clean/label_space.json",
+  "num_categories": 22,
+  "batch_size": 4,
+  "gradient_accumulation_steps": 4,
+  "effective_batch_size": 16,
+  "epochs": 15,
+  "lr": 0.0001,
+  "optimizer": "adafactor",
+  "weight_decay": 0.01,
+  "label_smoothing": 0.1,
+  "canonical_ordering": true,
+  "max_source_length": 1536,
+  "max_target_length": 256,
+  "precision": "bf16",
+  "eval_batch_size": 16,
+  "eval_samples": 1000,
+  "test_evaluation": {
+    "num_beams": 4,
+    "length_penalty": 1.0,
+    "repetition_penalty": 1.2,
+    "constrained": true
+  }
+}
